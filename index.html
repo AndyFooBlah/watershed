@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Watershed</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage"></div>
+
+      <header id="topbar" class="panel">
+        <div class="brand">Watershed</div>
+        <div class="when">
+          <div id="date" class="date">Year 1 · Spring</div>
+          <div id="weather" class="weather">—</div>
+        </div>
+        <div class="time" role="group" aria-label="Simulation speed">
+          <button id="btn-play" class="btn play" title="Pause or run (Space)" aria-label="Pause">❚❚</button>
+          <button class="btn speed" data-speed="0.5" title="Half speed (1)">½×</button>
+          <button class="btn speed active" data-speed="1" title="Normal speed (2)">1×</button>
+          <button class="btn speed" data-speed="2" title="Double speed (3)">2×</button>
+          <button class="btn speed" data-speed="4" title="Fast (4)">4×</button>
+          <button class="btn speed" data-speed="8" title="As fast as this computer can (5)">8×</button>
+          <span id="speed-actual" class="speed-actual" title="Game days per real second"></span>
+        </div>
+        <button id="btn-help" class="btn ghost" title="Controls and tips (?)">?</button>
+        <button id="btn-panel" class="btn ghost only-narrow" title="Climate and world settings">Settings</button>
+      </header>
+
+      <nav id="toolbar" class="panel" aria-label="Tools"></nav>
+
+      <aside id="side" class="panel">
+        <section>
+          <h2>Climate</h2>
+          <label class="row"><span>Pattern</span><select id="climate-preset"></select></label>
+          <p id="climate-note" class="note"></p>
+          <canvas id="climograph" width="560" height="200" aria-label="Temperature and rainfall through the year"></canvas>
+          <div class="legend"><span class="key rain"></span>rain, mm/day <span class="key temp"></span>temperature at sea level, °C</div>
+          <label class="slider"><span>Rainfall</span><input id="rain-mult" type="range" min="0" max="3" step="0.05" value="1" /><output id="rain-mult-out">100%</output></label>
+          <label class="slider"><span>Storms</span><input id="storm-mult" type="range" min="0" max="3" step="0.05" value="1" /><output id="storm-mult-out">100%</output></label>
+          <label class="slider"><span>Warmth</span><input id="temp-offset" type="range" min="-15" max="15" step="0.5" value="0" /><output id="temp-offset-out">±0 °C</output></label>
+          <label class="slider"><span>Wind toward</span><input id="wind-dir" type="range" min="0" max="355" step="5" value="60" /><output id="wind-dir-out">E</output></label>
+          <div class="buttons">
+            <label class="check"><input id="drought" type="checkbox" /> Drought</label>
+            <button id="btn-storm" class="btn">Send a storm</button>
+          </div>
+        </section>
+        <section>
+          <h2>Land</h2>
+          <label class="slider"><span>Erosion</span><input id="erosion" type="range" min="0" max="4" step="0.1" value="1" /><output id="erosion-out">100%</output></label>
+          <label class="row"><span>Map colours</span><select id="overlay"></select></label>
+          <label class="check"><input id="show-clouds" type="checkbox" checked /> Show clouds and rain</label>
+        </section>
+        <section>
+          <h2>Ledger</h2>
+          <dl id="stats" class="stats"></dl>
+        </section>
+        <section>
+          <h2>New world</h2>
+          <label class="row"><span>Landscape</span><select id="terrain-preset"></select></label>
+          <p id="terrain-note" class="note"></p>
+          <div class="row2">
+            <label class="row"><span>Seed</span><input id="seed" type="number" min="1" max="99999" value="1" /></label>
+            <label class="row"><span>Size</span><select id="size"><option value="128">128²</option><option value="192">192²</option><option value="256" selected>256²</option></select></label>
+          </div>
+          <div class="buttons"><button id="btn-random" class="btn">Random seed</button><button id="btn-new" class="btn primary">Make world</button></div>
+        </section>
+      </aside>
+
+      <div id="readout" class="panel readout" aria-live="off"></div>
+      <div id="hint" class="hint"></div>
+
+      <div id="help" class="help" hidden>
+        <div class="help-card panel">
+          <h2>Watershed</h2>
+          <p>Shape the land and the water follows. Rain and snowmelt run downhill, carve the soil, fill hollows and reach the sea. Plants grow where the soil stays damp and die when it dries out.</p>
+          <h3>Camera</h3>
+          <ul>
+            <li><b>Look tool</b> (V or Esc): drag to orbit, Shift-drag to pan.</li>
+            <li>With any tool: <b>Option/Alt-drag</b> orbits, <b>right-drag</b> pans, scroll zooms, arrow keys pan.</li>
+          </ul>
+          <h3>Tools</h3>
+          <ul>
+            <li>Each tool has a key, shown on its button. <b>[</b> and <b>]</b> change brush size.</li>
+            <li><b>Dig</b> a ditch from the river to your field, then build a <b>Gate</b> across it and use <b>Open/close</b> to irrigate when the soil dries.</li>
+            <li><b>Stone</b> makes dams that do not wash away. Soil levees erode when water pours over them.</li>
+            <li>Crops turn golden when ripe. <b>Harvest</b> them and they resow.</li>
+          </ul>
+          <h3>Things to try</h3>
+          <ul>
+            <li>Dam the valley with stone to make a reservoir, then open a gate in the dry season.</li>
+            <li>Pick the Monsoon pattern and build levees before the rains.</li>
+            <li>Pick Alpine, wait for the snowpack, and watch the spring thaw.</li>
+          </ul>
+          <div class="buttons"><button id="btn-help-close" class="btn primary">Start</button></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
