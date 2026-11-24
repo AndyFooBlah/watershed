@@ -114,14 +114,17 @@ export interface Db {
 /** Bytes per chunk: 180 kB is 240 kB of base64, under the 256 KiB document cap. */
 const CHUNK = 180_000;
 
+/** One retry for a hiccup; a patient back-off when told to slow down. */
 async function retry<T>(f: () => Promise<T>): Promise<T> {
-  try {
-    return await f();
-  } catch (e) {
-    const code = (e as { code?: string })?.code;
-    if (code !== 'unavailable' && code !== 'resource_exhausted') throw e;
-    await new Promise((r) => setTimeout(r, 600 + Math.random() * 900));
-    return f();
+  for (let k = 0; ; k++) {
+    try {
+      return await f();
+    } catch (e) {
+      const code = (e as { code?: string })?.code;
+      const tries = code === 'resource_exhausted' ? 4 : code === 'unavailable' ? 1 : 0;
+      if (k >= tries) throw e;
+      await new Promise((r) => setTimeout(r, 2 ** k * (600 + Math.random() * 400)));
+    }
   }
 }
 
