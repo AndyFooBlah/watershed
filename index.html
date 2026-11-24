@@ -27,6 +27,7 @@
           <button class="btn speed" data-speed="8" title="As fast as this computer can (5)">8×</button>
           <span id="speed-actual" class="speed-actual" title="Game days per real second"></span>
         </div>
+        <button id="btn-saves" class="btn" title="Save this world or open another (Cmd or Ctrl+S)">Saves</button>
         <button id="btn-help" class="btn ghost" title="Controls and tips (?)">?</button>
         <button id="btn-panel" class="btn ghost only-narrow" title="Climate and world settings">Settings</button>
       </header>
@@ -74,6 +75,29 @@
       <div id="readout" class="panel readout" aria-live="off"></div>
       <div id="hint" class="hint"></div>
 
+      <div id="toast" class="toast" role="status" hidden></div>
+
+      <div id="saves" class="help" role="dialog" aria-modal="true" aria-labelledby="saves-title" hidden>
+        <div id="saves-card" class="help-card saves-card panel">
+          <div class="saves-head">
+            <h2 id="saves-title">Saves</h2>
+            <button id="saves-close" class="btn ghost" title="Close (Esc)">Close</button>
+          </div>
+          <form id="saves-form" class="saves-form">
+            <input id="saves-name" type="text" maxlength="60" aria-label="Name for this world" placeholder="Name this world" autocomplete="off" />
+            <button class="btn primary" type="submit">Save as new</button>
+          </form>
+          <div class="buttons saves-files">
+            <button id="saves-file" class="btn" type="button">Save to a file</button>
+            <button id="saves-open" class="btn" type="button">Open a file</button>
+            <input id="saves-input" type="file" accept=".json,application/json" hidden />
+          </div>
+          <p id="saves-status" class="note status" role="status"></p>
+          <div id="saves-list" class="saves-list"></div>
+          <p id="saves-where" class="note"></p>
+        </div>
+      </div>
+
       <div id="help" class="help" hidden>
         <div class="help-card panel">
           <h2>Watershed</h2>
@@ -89,6 +113,10 @@
             <li><b>Dig</b> a ditch from the river to your field, then build a <b>Gate</b> across it and use <b>Open/close</b> to irrigate when the soil dries.</li>
             <li><b>Stone</b> makes dams that do not wash away. Soil levees erode when water pours over them.</li>
             <li>Crops turn golden when ripe. <b>Harvest</b> them and they resow.</li>
+          </ul>
+          <h3>Saving</h3>
+          <ul>
+            <li><b>Saves</b> (Cmd or Ctrl+S) keeps a world under a name. The page also saves on its own every minute and reopens where you left off.</li>
           </ul>
           <h3>Things to try</h3>
           <ul>

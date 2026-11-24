@@ -10,6 +10,7 @@ import type { World } from './core/world.ts';
 import { OVERLAYS, type Overlay } from './render/colors.ts';
 import { View } from './render/view.ts';
 import { drawClimograph } from './ui/climograph.ts';
+import { Saves } from './ui/saves.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -23,6 +24,8 @@ const state = {
   strength: 0.5,
   speed: 1,
   paused: false,
+  /** A dialog or a load is in progress: the clock stands still. */
+  held: false,
   drawing: false,
   level: 0,
   stroke: [] as { x: number; y: number }[],
@@ -156,14 +159,26 @@ $('btn-new').addEventListener('click', () => {
   const n = Number($<HTMLSelectElement>('size').value);
   const keep = { rainMult: world.climate.rainMult, stormMult: world.climate.stormMult, tempOffset: world.climate.tempOffset };
   const erosion = world.params.erosion;
+  void saves.keepPrevious();
   world = makeWorld(seed, terrainSel.value, climateSel.value, n);
   Object.assign(world.climate, keep);
   world.params.erosion = erosion;
+  showWorld();
+});
+
+/** Point the view and the controls at a world that has just replaced another. */
+function showWorld(): void {
+  state.drawing = false;
+  state.stroke = [];
+  state.lastStamp = null;
+  state.hover = null;
+  state.tickDebt = 0;
   view.setWorld(world);
   syncClimateControls();
   sizeInput.dispatchEvent(new Event('input'));
+  seaFlow = 0;
   lastLedger = snapshotLedger();
-});
+}
 $('btn-storm').addEventListener('click', () => {
   // A storm that blows in from upwind, heading over the middle of the map.
   const c = world.climate;
@@ -194,6 +209,40 @@ try {
 } catch {
   toggleHelp(true);
 }
+
+// ---------- Saves ----------
+const saves = new Saves({
+  world: () => world,
+  extras: () => ({ camera: { pos: view.camera.position.toArray(), target: view.controls.target.toArray() }, overlay: view.overlay }),
+  thumbnail() {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 192;
+      c.height = 120;
+      // Draw and copy in one task: the WebGL buffer is cleared afterwards.
+      view.render();
+      const src = view.renderer.domElement;
+      const s = Math.max(c.width / src.width, c.height / src.height);
+      c.getContext('2d')!.drawImage(src, (c.width - src.width * s) / 2, (c.height - src.height * s) / 2, src.width * s, src.height * s);
+      return c.toDataURL('image/jpeg', 0.7);
+    } catch {
+      return '';
+    }
+  },
+  load(w, extras) {
+    world = w;
+    showWorld();
+    if (extras.camera) {
+      view.camera.position.fromArray(extras.camera.pos);
+      view.controls.target.fromArray(extras.camera.target);
+    }
+    const o = OVERLAYS.find((x) => x.id === extras.overlay)?.id ?? 'none';
+    overlaySel.value = o;
+    view.overlay = o;
+    updateHud();
+  },
+  hold: (on) => (state.held = on),
+});
 
 // ---------- Pointer input ----------
 const stage = $('stage');
@@ -269,6 +318,15 @@ canvas.addEventListener('pointerleave', () => {
 
 // ---------- Keyboard ----------
 window.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    saves.quickSave();
+    return;
+  }
+  if (saves.isOpen) {
+    if (e.key === 'Escape') saves.close();
+    return;
+  }
   const t = e.target as HTMLElement;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
   if (e.metaKey || e.ctrlKey) return;
@@ -436,7 +494,7 @@ function runFrame(dt: number): void {
     }
   }
 
-  if (!state.paused) {
+  if (!state.paused && !state.held) {
     state.tickDebt += state.speed * TICKS_PER_SEC * dt;
     const start = performance.now();
     while (state.tickDebt >= 1 && performance.now() - start < FRAME_BUDGET_MS) {
@@ -474,6 +532,7 @@ function runFrame(dt: number): void {
 }
 updateHud();
 requestAnimationFrame(frame);
+void saves.resume();
 
 // Debug hook for tests and the browser console.
 (window as unknown as { watershed: unknown }).watershed = {
@@ -482,6 +541,7 @@ requestAnimationFrame(frame);
   },
   view,
   state,
+  saves,
   /** Run whole frames (tools, sim, render) without waiting for the browser. */
   frames(count = 1, dt = 1 / 60) {
     for (let k = 0; k < count; k++) runFrame(dt);

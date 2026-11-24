@@ -42,6 +42,19 @@ Three landscapes (mountain valley, river plains, highland lakes), each with a ri
 the sea, a floodplain beside it, and a starter farm fed by a ditch with a closed sluice gate. Five
 climates: temperate, Mediterranean, monsoon, alpine and arid.
 
+## Saving
+
+**Saves** (Cmd or Ctrl+S) keeps named worlds. `src/core/save.ts` is the format: gzip over byte-plane
+arrays plus a JSON header, about 1.2 to 2 MB, and a loaded world continues bit for bit like the
+original. Parameters and climate tables are not stored, so balance changes reach old saves. A change
+to the arrays needs a `SAVE_VERSION` bump and a reader for the old version.
+
+`src/ui/stores.ts` decides where saves live. The published artifact uses its private per-viewer
+database (`db` and `user` capabilities), with each save split into 180 kB chunks; elsewhere, or if that
+is refused, saves go to IndexedDB. The browser also holds an autosave (every minute, and when the page
+is hidden), which reopens on the next visit, and the previous world whenever one is replaced. Any
+save can go to a file and back.
+
 ## License
 
 Code: Apache-2.0.
