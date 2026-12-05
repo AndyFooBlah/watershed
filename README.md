@@ -5,7 +5,8 @@ carve the soil, fill hollows into lakes and reach the sea. Plants grow where the
 die when it dries out. Dig channels, pile up levees, dam a valley with stone, build sluice gates,
 irrigate crops through the dry season, or summon a storm and watch the flood.
 
-It runs in the browser: Vite, TypeScript and three.js, with no backend.
+It runs in the browser: Vite, TypeScript and three.js, with no backend. Play it at
+[andyfooblah.github.io/watershed](https://andyfooblah.github.io/watershed/).
 
 ## Run it
 
@@ -49,9 +50,9 @@ arrays plus a JSON header, about 1.2 to 2 MB, and a loaded world continues bit f
 original. Parameters and climate tables are not stored, so balance changes reach old saves. A change
 to the arrays needs a `SAVE_VERSION` bump and a reader for the old version.
 
-`src/ui/stores.ts` decides where saves live. The published artifact uses its private per-viewer
-database (`db` and `user` capabilities), with each save split into 180 kB chunks; elsewhere, or if that
-is refused, saves go to IndexedDB. The browser also holds an autosave (every minute, and when the page
+`src/ui/stores.ts` decides where saves live. The claude.ai artifact build uses its private per-viewer
+database (`db` and `user` capabilities), with each save split into 180 kB chunks; on GitHub Pages, or
+wherever that is refused, saves go to IndexedDB. The browser also holds an autosave (every minute, and when the page
 is hidden), which reopens on the next visit, and the previous world whenever one is replaced. Any
 save can go to a file and back.
 
